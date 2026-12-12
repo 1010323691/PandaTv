@@ -14,6 +14,7 @@
 git clone https://github.com/1010323691/PandaTv.git
 cd PandaTv/deploy
 cp .env.example .env        # 按需修改端口、运行用户、数据目录
+mkdir -p config             # 先建数据目录：不存在时 Docker 会以 root 身份创建，容器里的普通用户写不进去
 docker compose up -d --build
 ```
 
@@ -42,7 +43,7 @@ docker compose up -d --build
 
 ## 安全
 
-- 访问密码只存 scrypt 哈希；同一 IP 连续输错 5 次锁定 15 分钟。忘记密码：停止容器，删除 `config/auth/password.json` 后再启动，重新设置。
+- 访问密码只存 scrypt 哈希；同一 IP 连续输错 5 次锁定 15 分钟（按连到服务的地址计：经反向代理访问时所有设备共用代理地址，会被一起锁定）。忘记密码：停止容器，删除 `config/auth/password.json` 后再启动，重新设置。
 - 服务端会代为请求任意影视源地址，**不要把端口直接暴露到公网**；需要外网访问时请走 VPN 或带 HTTPS 的反向代理。
 - 经反向代理访问时需保留原始 `Host` 请求头（Nginx：`proxy_set_header Host $http_host;`）：服务端拒绝 `Origin` 与 `Host` 不一致的写请求。用 HTTPS 时转发 `X-Forwarded-Proto`，登录 Cookie 才会带 `Secure`。
 - 健康检查：`GET /api/health`，镜像的 HEALTHCHECK 使用它。

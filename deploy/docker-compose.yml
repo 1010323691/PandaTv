@@ -1,5 +1,5 @@
 # Panda 服务端版：NAS（绿联、群晖、威联通等）或任意装了 Docker 的电脑。
-# 用法：复制 .env.example 为 .env 并按需修改，然后在本目录执行
+# 用法：复制 .env.example 为 .env 并按需修改，先 `mkdir -p config`（不存在时 Docker 会以 root 创建，容器写不进去），然后在本目录执行
 #   docker compose up -d --build
 # 浏览器打开 http://<主机地址>:8790 ，首次打开时设置访问密码。
 services:

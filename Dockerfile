@@ -10,6 +10,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json vite.mobile.config.ts LICENSE THIRD_PARTY_NOTICES.md ./
 COPY resources resources
+COPY scripts/build-server.mjs scripts/
 COPY src src
 # 不走 npm run build:mobile：其中的 versions:sync 会改写 iOS 工程文件，镜像里没有也用不到
 RUN npx vite build --config vite.mobile.config.ts \

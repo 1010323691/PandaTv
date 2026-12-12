@@ -28,7 +28,13 @@ const STORAGE_DIR = join(DATA_DIR, 'storage')
 const MAX_BODY = 8 * 1024 * 1024
 const STORAGE_KEY = /^[A-Za-z0-9._-]{1,64}$/
 
-mkdirSync(STORAGE_DIR, { recursive: true })
+try {
+  mkdirSync(STORAGE_DIR, { recursive: true })
+} catch (error) {
+  // 常见于 Docker 自动创建的挂载目录归 root 所有，而容器以 PUID/PGID 运行
+  console.error(`数据目录 ${DATA_DIR} 不可写（${(error as NodeJS.ErrnoException).code ?? error}）：请先在宿主机创建该目录并归属运行用户，例如 mkdir -p config && chown ${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 100} config`)
+  process.exit(1)
+}
 const auth = new Auth(DATA_DIR, AUTH_ENABLED)
 
 const playlists = new Map<string, string>()

@@ -94,15 +94,18 @@ export class Auth {
     this.failures.set(ip, entry)
   }
 
+  /** 首次设置密码：以独占方式创建文件，两个设备同时提交时只有先到的生效。 */
   setup(password: string): boolean {
-    if (this.hasPassword()) return false
-    this.writePassword(password)
-    return true
-  }
-
-  private writePassword(password: string) {
     const salt = randomBytes(16).toString('hex')
-    writeJsonAtomic(this.passwordFile, { salt, hash: hashPassword(password, salt) } satisfies PasswordRecord)
+    const record: PasswordRecord = { salt, hash: hashPassword(password, salt) }
+    mkdirSync(dirname(this.passwordFile), { recursive: true })
+    try {
+      writeFileSync(this.passwordFile, JSON.stringify(record), { mode: 0o600, flag: 'wx' })
+      return true
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
+      throw error
+    }
   }
 
   verify(password: string, ip: string): boolean {

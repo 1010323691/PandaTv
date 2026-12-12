@@ -2202,6 +2202,12 @@
   }
 
   /* 弹层定位按屏幕坐标计算，转过来会错位：提示不显示（触屏本来也用不到），菜单固定在右下角控制栏上方 */
+  /* 旋转后 vw 仍指竖屏宽度：横屏弹幕设置面板按旋转后的宽度（屏幕高度）取 54% */
+  html[data-force-landscape] .app[data-mobile][data-form-factor='phone'] .danmu-pop[data-embedded][data-fullscreen] {
+    width: min(360px, 54vh);
+    width: min(360px, 54dvh);
+  }
+
   html[data-force-landscape] .layer-tooltip {
     display: none !important;
   }

@@ -261,6 +261,7 @@ export async function storageRead(key: string): Promise<string | null> {
     cache: 'no-store',
   })
   if (res.status === 404) return null
+  if (res.status === 401 && cfg.web) window.location.replace('/login')
   if (!res.ok) throw new Error(`Storage read failed (${res.status})`)
   return res.text()
 }
@@ -279,6 +280,7 @@ export async function storageWrite(key: string, value: string): Promise<void> {
     },
     body: value,
   })
+  if (res.status === 401 && cfg.web) window.location.replace('/login')
   if (!res.ok) throw new Error(`Storage write failed (${res.status})`)
 }
 

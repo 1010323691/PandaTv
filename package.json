@@ -20,7 +20,7 @@
     "build:bundle": "npm run versions:sync && electron-vite build",
     "build:mobile": "npm run versions:sync && vite build --config vite.mobile.config.ts",
     "build:tvbox": "vite build --config vite.tvbox.config.ts",
-    "build:server": "esbuild src/server/index.ts --bundle --platform=node --target=node22 --format=esm --log-level=warning --define:__PANDA_VERSION__=\\\"$npm_package_version\\\" --outfile=dist-server/server.mjs",
+    "build:server": "node scripts/build-server.mjs",
     "build:web": "npm run build:mobile && npm run build:server",
     "start:server": "node dist-server/server.mjs",
     "preview": "electron-vite preview",

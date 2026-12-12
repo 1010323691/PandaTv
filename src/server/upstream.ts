@@ -127,7 +127,11 @@ function once(req: UpstreamRequest, url: URL, deadline: number | undefined): Pro
       headers,
       agent,
       signal: req.signal,
-    }, resolve)
+    }, response => {
+      // 没有总时限的请求（视频分片）收到响应头后不再按空闲超时断开：播放暂停时浏览器会暂停读取
+      if (deadline === undefined) request.setTimeout(0)
+      resolve(response)
+    })
     request.setTimeout(remaining, () => request.destroy(new Error('Upstream request timed out')))
     request.on('error', reject)
     request.end(req.body)
