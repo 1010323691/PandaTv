@@ -2198,10 +2198,16 @@
     overflow: hidden;
   }
 
-  /* 安全区跟着转：页面左边对着刘海（屏幕顶部），右边对着底部横条 */
+  /* 主屏幕模式：画面区域在屏幕底部那端让出状态栏高度（bridge.ts 计算），画面居于整块屏幕正中 */
+  html[data-force-landscape] .app[data-mobile][data-form-factor='phone'] .mobile-watch[data-fullscreen] .mobile-watch__stage {
+    box-sizing: border-box;
+    padding-right: var(--force-landscape-offset, 0px);
+  }
+
+  /* 安全区跟着转：页面左右两端分别对着屏幕顶部（刘海）和底部（横条）。两端取同一个值：画面居中，控制栏左右留白也要对称（否则一端对着底部横条、另一端对着状态栏，会偏向一侧） */
   html[data-force-landscape] .app[data-mobile] {
-    --sal: env(safe-area-inset-top, 0px);
-    --sar: env(safe-area-inset-bottom, 0px);
+    --sal: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+    --sar: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
     --sat: 0px;
     --sab: 0px;
   }

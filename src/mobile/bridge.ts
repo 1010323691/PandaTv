@@ -37,6 +37,12 @@ export async function installMobileBridge(): Promise<PandaBridge> {
       // 用实测的窗口尺寸：添加到主屏幕后打开时，iOS 的 100vh / 100dvh 会少算状态栏高度，转过来画面会偏向一侧
       root.style.setProperty('--force-landscape-w', `${window.innerHeight}px`)
       root.style.setProperty('--force-landscape-h', `${window.innerWidth}px`)
+      // 添加到主屏幕后状态栏不透明，页面从状态栏下方开始，状态栏高度 = 屏幕高度 - 窗口高度。
+      // 画面区域在屏幕底部那端（旋转后的右侧）让出同样高度，画面中心才落在整块屏幕的中心
+      const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+        matchMedia('(display-mode: standalone)').matches
+      const statusBar = standalone ? Math.min(80, Math.max(0, screen.height - window.innerHeight)) : 0
+      root.style.setProperty('--force-landscape-offset', `${statusBar}px`)
     }
     root.toggleAttribute('data-force-landscape', enabled)
   }
