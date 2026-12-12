@@ -26,6 +26,7 @@ import { playbackPreferences as sessionPreferences } from './playback-preference
 import { StartupWatchdog } from './startup-watchdog'
 import { scorePlaybackOffsets, videoFrameSample, waitForSeek } from './playback-alignment'
 import { isAppleMobile, isMobilePlatform } from './device'
+import { localPoint, localRect } from './rotation'
 import { checkAbort } from './abort'
 
 /** A source that has shown nothing this long after it was chosen is replaced. */
@@ -1107,8 +1108,8 @@ function PlayerMedia({
     if (danmuOpen) { setDanmuOpen(false); return }
     if (!mobile) { play(); return }
     const now = Date.now()
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const relX = bounds.width > 0 ? (event.clientX - bounds.left) / bounds.width : 0.5
+    const bounds = localRect(event.currentTarget)
+    const relX = bounds.width > 0 ? (localPoint(event.clientX, event.clientY).x - bounds.left) / bounds.width : 0.5
     const prev = tapState.current
     if (now - prev.time < 280) {
       clearTimeout(prev.timer)
@@ -1134,8 +1135,8 @@ function PlayerMedia({
   }
 
   const ratio = (event: PointerEvent<HTMLElement>) => {
-    const bounds = event.currentTarget.getBoundingClientRect()
-    return bounds.width ? clamp((event.clientX - bounds.left) / bounds.width) : 0
+    const bounds = localRect(event.currentTarget)
+    return bounds.width ? clamp((localPoint(event.clientX, event.clientY).x - bounds.left) / bounds.width) : 0
   }
   const Shell = embedded ? 'div' : 'main'
   const danmuPanel = danmuOpen ? <div className="danmu-pop" role="region" aria-label={extra.danmuSettings} data-embedded={dataAttr(embedded)} data-fullscreen={dataAttr(fullscreen)}>

@@ -160,6 +160,8 @@ export function createMobileUpdater(deps: MobileUpdaterDeps = {}): MobileUpdater
 
   const checkUpdate = async (): Promise<UpdateResult> => {
     const cfg = getConfig()
+    // 服务端版随 Docker 镜像升级，网页里不提示安装包更新
+    if (cfg.web) return { status: 'current', version: cfg.version, canOpenReleases: false }
     let latest: MobileUpdateAsset | undefined
     try {
       for (let page = 1; page <= MAX_PAGES; page++) {
@@ -190,6 +192,7 @@ export function createMobileUpdater(deps: MobileUpdaterDeps = {}): MobileUpdater
 
   const downloadUpdate = async (onProgress?: (progress: UpdateDownloadProgress) => void): Promise<boolean> => {
     const cfg = getConfig()
+    if (cfg.web) return false
     const asset = pendingAsset
     if (!asset) return false
 

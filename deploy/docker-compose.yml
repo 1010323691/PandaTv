@@ -1,0 +1,21 @@
+# Panda 服务端版：NAS（绿联、群晖、威联通等）或任意装了 Docker 的电脑。
+# 用法：复制 .env.example 为 .env 并按需修改，先 `mkdir -p config`（不存在时 Docker 会以 root 创建，容器写不进去），然后在本目录执行
+#   docker compose up -d --build
+# 浏览器打开 http://<主机地址>:8790 ，首次打开时设置访问密码。
+services:
+  panda:
+    image: ${IMAGE:-panda-web:local}
+    build:
+      context: ${BUILD_CONTEXT:-..}
+    container_name: panda
+    restart: unless-stopped
+    # 以普通用户运行：生成的文件归属该用户
+    user: "${PUID:-1000}:${PGID:-100}"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # 已由反向代理负责鉴权时可设为 off，关闭内置访问密码
+      PANDA_AUTH: ${PANDA_AUTH:-on}
+    ports:
+      - "${WEB_PORT:-8790}:8790"
+    volumes:
+      - ${CONFIG_DIR:-./config}:/config

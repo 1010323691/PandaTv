@@ -81,3 +81,4 @@ ios/DerivedData/
 ios/App/WebBundle/
 *.xcuserstate
 
+dist-server/

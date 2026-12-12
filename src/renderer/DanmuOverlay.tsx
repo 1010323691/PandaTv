@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { DanmuTuple } from '../shared/api'
 import { DanmuEngine, type DanmuAvoidBand, type DanmuRenderOptions } from './danmu-engine'
+import { localRect } from './rotation'
 
 interface DanmuOverlayProps {
   videoRef: RefObject<HTMLVideoElement | null>
@@ -98,7 +99,7 @@ export function DanmuOverlay({ videoRef, comments = emptyComments, enabled, opti
     const topControls = player?.querySelector<HTMLElement>('.player__top')
     const bottomControls = player?.querySelector<HTMLElement>('.player__bottom')
     const resize = () => {
-      const rect = surface.getBoundingClientRect()
+      const rect = localRect(surface)
       let viewport = { ...emptyViewport, width: Math.floor(rect.width), height: Math.floor(rect.height) }
       if (mobile) {
         // Keep the picture width and use the vertical black bars for comments.
@@ -122,8 +123,8 @@ export function DanmuOverlay({ videoRef, comments = emptyComments, enabled, opti
       if (avoidNoticeRef.current && viewport.height > 0) {
         const notice = video.parentElement?.querySelector<HTMLElement>('.player__source-notice')
         if (notice) {
-          const noticeRect = notice.getBoundingClientRect()
-          const canvasRect = mobile ? canvas.getBoundingClientRect() : rect
+          const noticeRect = localRect(notice)
+          const canvasRect = mobile ? localRect(canvas) : rect
           if (noticeRect.height > 0 && canvasRect.height > 0) {
             const top = Math.max(0, noticeRect.top - canvasRect.top - 4)
             const bottom = Math.min(viewport.height, noticeRect.bottom - canvasRect.top + 4)

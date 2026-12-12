@@ -2,7 +2,7 @@ import type { AppNotice, PandaBridge, UpdateDownloadProgress, WindowState } from
 import { mobileCast } from './casting'
 import { mobileCustomRoutes } from './custom-routes'
 import { MobileDoubanService } from './douban'
-import { loadNativeConfig, nativeAction } from './native-bridge'
+import { loadNativeConfig, nativeAction, onBrowserFullscreenExit } from './native-bridge'
 import { MobilePlaybackService } from './playback'
 import { createMobileUpdater } from './updates'
 import { mobileUserStore } from './user-store'
@@ -26,7 +26,20 @@ export async function installMobileBridge(): Promise<PandaBridge> {
   let appliedFullscreen = false
   let fullscreenGeneration = 0
 
+  // 服务端版 iPhone 浏览器（手机布局、触屏，不含 iPad 与电脑）：全屏时屏幕还是竖的，就把整页转成横屏（见 mobile.css）
+  const rotatablePhone = Boolean(cfg.web) && cfg.platform === 'ios' && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  const applyForcedLandscape = () => {
+    if (!rotatablePhone) return
+    const portraitPhone = window.innerHeight > window.innerWidth && window.innerWidth < 600
+    document.documentElement.toggleAttribute('data-force-landscape', windowState.fullscreen && portraitPhone)
+  }
+  if (rotatablePhone) {
+    window.addEventListener('resize', applyForcedLandscape)
+    window.addEventListener('orientationchange', applyForcedLandscape)
+  }
+
   const emitWindowState = () => {
+    applyForcedLandscape()
     for (const listener of windowListeners) listener({ ...windowState })
   }
 
@@ -43,6 +56,15 @@ export async function installMobileBridge(): Promise<PandaBridge> {
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', flushBeforeClose)
+  }
+  if (cfg.web) {
+    onBrowserFullscreenExit(() => {
+      if (!windowState.fullscreen) return
+      ++fullscreenGeneration
+      windowState = { ...windowState, fullscreen: false }
+      appliedFullscreen = false
+      emitWindowState()
+    })
   }
 
   const bridge: PandaBridge = {
