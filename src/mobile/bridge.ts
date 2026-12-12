@@ -31,7 +31,14 @@ export async function installMobileBridge(): Promise<PandaBridge> {
   const applyForcedLandscape = () => {
     if (!rotatablePhone) return
     const portraitPhone = window.innerHeight > window.innerWidth && window.innerWidth < 600
-    document.documentElement.toggleAttribute('data-force-landscape', windowState.fullscreen && portraitPhone)
+    const root = document.documentElement
+    const enabled = windowState.fullscreen && portraitPhone
+    if (enabled) {
+      // 用实测的窗口尺寸：添加到主屏幕后打开时，iOS 的 100vh / 100dvh 会少算状态栏高度，转过来画面会偏向一侧
+      root.style.setProperty('--force-landscape-w', `${window.innerHeight}px`)
+      root.style.setProperty('--force-landscape-h', `${window.innerWidth}px`)
+    }
+    root.toggleAttribute('data-force-landscape', enabled)
   }
   if (rotatablePhone) {
     window.addEventListener('resize', applyForcedLandscape)

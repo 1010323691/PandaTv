@@ -2181,13 +2181,18 @@
    Base UI 的弹层都挂在 body 下，跟着一起转；触摸坐标由 src/renderer/rotation.ts 换算。
    ══════════════════════════════════════════════════════════════════ */
 @layer utilities {
+  /* 画面以外一律纯黑：OLED 屏不发光 */
+  html[data-force-landscape] {
+    background: #000;
+  }
+
   html[data-force-landscape] body {
     position: fixed;
     top: 0;
-    left: 100vw;
-    width: 100vh;
-    width: 100dvh;
-    height: 100vw;
+    left: var(--force-landscape-h, 100vw);
+    width: var(--force-landscape-w, 100dvh);
+    height: var(--force-landscape-h, 100vw);
+    background: #000;
     transform: rotate(90deg);
     transform-origin: top left;
     overflow: hidden;
