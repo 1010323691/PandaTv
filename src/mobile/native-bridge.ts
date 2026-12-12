@@ -11,6 +11,8 @@ export interface NativeHostConfig {
   arch: string
   origin: string
   fixturePort?: number
+  /** 服务端版（NAS / Docker，浏览器访问）：没有 App 壳，投屏、安装包更新、原生插件不可用 */
+  web?: boolean
 }
 
 declare global {
@@ -30,6 +32,17 @@ function detectFallbackPlatform(): MobilePlatform {
 
 let cachedConfig: NativeHostConfig | null = null
 
+/**
+ * 服务端版的界面布局：iPad（含桌面模式的 iPadOS Safari）用平板布局，其余设备（iPhone、安卓手机、电脑浏览器）按 iOS 处理，
+ * 由 resolveFormFactor 再按窗口尺寸选手机或平板布局。安卓浏览器不报 android，免得走只有 App 壳才有的原生插件、DLNA 投屏。
+ * 调试可用 ?platform=ipados / ios 覆盖。
+ */
+function detectWebPlatform(): MobilePlatform {
+  const param = new URLSearchParams(window.location.search).get('platform')
+  if (param === 'ios' || param === 'ipados') return param
+  return detectFallbackPlatform() === 'ipados' ? 'ipados' : 'ios'
+}
+
 export async function loadNativeConfig(): Promise<NativeHostConfig> {
   if (cachedConfig) return cachedConfig
   const injected = typeof window !== 'undefined' ? window.__PANDA_NATIVE__ : undefined
@@ -46,16 +59,23 @@ export async function loadNativeConfig(): Promise<NativeHostConfig> {
   }
   try {
     const res = await fetch('/__panda/config.json', { cache: 'no-store' })
+    if (res.status === 401) {
+      // 服务端版登录过期：回到登录页
+      window.location.replace('/login')
+      return new Promise<never>(() => {})
+    }
     if (res.ok) {
       const parsed = (await res.json()) as Partial<NativeHostConfig>
       if (parsed.token) {
         cachedConfig = {
           token: parsed.token,
-          platform: parsed.platform ?? detectFallbackPlatform(),
+          platform: parsed.web ? detectWebPlatform() : parsed.platform ?? detectFallbackPlatform(),
           version: parsed.version || '1.0.0',
           arch: parsed.arch || 'arm64',
-          origin: parsed.origin || window.location.origin,
+          // 服务端版可能经局域网地址、域名或反向代理访问，一律用页面自己的地址
+          origin: parsed.web ? window.location.origin : parsed.origin || window.location.origin,
           fixturePort: parsed.fixturePort,
+          ...(parsed.web ? { web: true } : {}),
         }
         return cachedConfig
       }
@@ -163,6 +183,7 @@ export async function proxyFetch(url: string, options: ProxyFetchOptions = {}): 
     signal: options.signal,
   })
 
+  if (res.status === 401 && cfg.web) window.location.replace('/login')
   if (res.status === 401 || res.status === 403 || res.status === 400) {
     throw new Error(`Proxy rejected request (${res.status})`)
   }
@@ -263,6 +284,11 @@ export async function storageWrite(key: string, value: string): Promise<void> {
 
 export async function nativeAction(name: 'fullscreen' | 'open-url', payload: Record<string, unknown>): Promise<void> {
   const cfg = getNativeConfigSync()
+  if (cfg.web) {
+    if (name === 'open-url' && typeof payload.url === 'string') window.open(payload.url, '_blank', 'noopener,noreferrer')
+    if (name === 'fullscreen') await browserFullscreen(payload.enabled === true)
+    return
+  }
   if (!cfg.token) {
     if (name === 'open-url' && typeof payload.url === 'string') window.open(payload.url, '_blank', 'noopener,noreferrer')
     return
@@ -285,4 +311,40 @@ export async function nativeAction(name: 'fullscreen' | 'open-url', payload: Rec
   } finally {
     clearTimeout(timer)
   }
+}
+
+type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void }
+type FullscreenElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void }
+
+/**
+ * 服务端版的全屏：界面本身已按「全屏」状态铺满窗口，这里再尽量让浏览器进入全屏（电脑、iPad、安卓浏览器）。
+ * iPhone Safari 不支持页面全屏，只保留界面内的全屏布局；添加到主屏幕后打开时本身就没有浏览器栏。
+ */
+async function browserFullscreen(enabled: boolean): Promise<void> {
+  const doc = document as FullscreenDocument
+  const current = doc.fullscreenElement ?? doc.webkitFullscreenElement
+  try {
+    const orientation = screen.orientation as (ScreenOrientation & { lock?: (value: string) => Promise<void> }) | undefined
+    if (enabled && !current) {
+      const root = document.documentElement as FullscreenElement
+      await (root.requestFullscreen?.({ navigationUI: 'hide' }) ?? root.webkitRequestFullscreen?.())
+      // 安卓等支持锁定方向的触屏浏览器：进入全屏后转成横屏（不支持就保持原样）
+      if (matchMedia('(pointer: coarse)').matches) await orientation?.lock?.('landscape').catch(() => {})
+    } else if (!enabled && current) {
+      orientation?.unlock?.()
+      await (doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())
+    }
+  } catch {
+    /* 浏览器拒绝（不在点击手势内、iPhone 等）时只用界面内全屏 */
+  }
+}
+
+/** 用户按 Esc 或系统手势退出浏览器全屏时通知界面。 */
+export function onBrowserFullscreenExit(listener: () => void): void {
+  const handler = () => {
+    const doc = document as FullscreenDocument
+    if (!(doc.fullscreenElement ?? doc.webkitFullscreenElement)) listener()
+  }
+  document.addEventListener('fullscreenchange', handler)
+  document.addEventListener('webkitfullscreenchange', handler)
 }

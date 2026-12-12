@@ -54,6 +54,7 @@ Android 手机 / 平板与 Android TV 导入包含 Android JAR 的 TVBox 路线�
 | **Android TV 5.1+ (API 22+)** | `Panda-TV-<版本>.apk` | 传输至电视或机顶盒，使用文件管理器或 `adb install` 安装。 |
 
 > [!TIP]
+> - **NAS / Docker 服务端版**：部署到 NAS 或任意 Docker 主机，用 iPhone、iPad 或电脑浏览器直接访问，见 [NAS / Docker 部署](docs/guide/deploy-docker.md)。
 > - **完整性校验**：发布页同步提供 `SHA256SUMS.txt` 校验文件，下载后可核对每个安装包的 SHA-256 摘要。
 > - **应用内更新**：在 **设置 → 关于 → 检查更新** 中可直接拉取新版；Windows 自动退出并启动覆盖安装，Linux AppImage 支持原地替换重启，`.deb` / `.dmg` 与 Android TV 在校验完成后直接调起系统安装流程，手机与平板端可一键直达最新 Release 下载页。
 > - **开发预览版**：可从最新通过的 [CI 构建记录](https://github.com/7788dev/PandaTv/actions/workflows/ci.yml) 的 **Artifacts** 下载各端测试构建。

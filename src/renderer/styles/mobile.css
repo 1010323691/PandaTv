@@ -2173,3 +2173,50 @@
     border-radius: var(--r-lg) 0 0 var(--r-lg);
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   服务端版 iPhone 浏览器的「强制横屏」全屏（参照 AniNest 网页播放器）
+   Safari 不支持网页全屏和锁定方向：手机布局全屏时若屏幕仍是竖的，src/mobile/bridge.ts 给 <html> 打上
+   data-force-landscape，整页以左上角为原点顺时针转 90°、放在屏幕右边缘外侧，转过来正好盖满屏幕。
+   Base UI 的弹层都挂在 body 下，跟着一起转；触摸坐标由 src/renderer/rotation.ts 换算。
+   ══════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  html[data-force-landscape] body {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow: hidden;
+  }
+
+  /* 安全区跟着转：页面左边对着刘海（屏幕顶部），右边对着底部横条 */
+  html[data-force-landscape] .app[data-mobile] {
+    --sal: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-bottom, 0px);
+    --sat: 0px;
+    --sab: 0px;
+  }
+
+  /* 弹层定位按屏幕坐标计算，转过来会错位：提示不显示（触屏本来也用不到），菜单固定在右下角控制栏上方 */
+  html[data-force-landscape] .layer-tooltip {
+    display: none !important;
+  }
+
+  html[data-force-landscape] .layer-popover {
+    position: fixed !important;
+    top: auto !important;
+    right: max(var(--sp-4), env(safe-area-inset-bottom, 0px)) !important;
+    bottom: 64px !important;
+    left: auto !important;
+    transform: none !important;
+  }
+
+  html[data-force-landscape] .layer-popover .menu {
+    max-height: calc(100vw - 96px);
+    overflow-y: auto;
+  }
+}

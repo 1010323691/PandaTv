@@ -54,7 +54,7 @@ export function mobileSpiders() {
     const staticPage = deadline(signal, 3000)
     try { return await readTvBoxPage(url, headers, readRoute, staticPage.signal) }
     catch (error) {
-      if (!config.token || signal?.aborted) throw error
+      if (!config.token || config.web || signal?.aborted) throw error
       const response = await nativeEndpoint(config).request('sniff', { url: url.href, headers }, signal)
       if (typeof response.text !== 'string') throw error
       return { url, text: response.text }
